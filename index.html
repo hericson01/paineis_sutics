@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rotação de Painéis Power BI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            overflow: hidden;
+        }
+
+        .container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        .powerbi-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        .powerbi-frame.active {
+            opacity: 1;
+            z-index: 10;
+        }
+
+        .controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 8px;
+            color: white;
+            z-index: 100;
+        }
+
+        .indicator {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .dot.active {
+            background: white;
+        }
+
+        .timer {
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        button {
+            background: #0078d4;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 12px;
+        }
+
+        button:hover {
+            background: #005a9e;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Adicione seus iframes do Power BI aqui -->
+		<iframe class="powerbi-frame active" 
+				title="GLPI - Equipe de B.I. - Painel" 
+				width="600" height="373.5" 
+				src="https://powernote.xyz/view?r=eyJrIjoiNTY0Y2M4NDktYzQzOS00MzRkLTgzM2ItY2RhZTI4NmZlZDEyIiwidCI6ImQ3MTBlOTk3LTI3ZTctNGZhNi05ZGFlLThmMTkwNzRmMmI3ZSJ9" 
+				frameborder="0" allowFullScreen="true">
+		</iframe>
+		
+		<iframe class="powerbi-frame" 
+				title="Dados PBI Services" 
+				width="600" height="373.5" 
+				src="https://powernote.xyz/view?r=eyJrIjoiYTRmMGIwZDgtYzZmOS00YTAxLTg3OWMtYzI0YWI0ZDYwZTQxIiwidCI6ImQ3MTBlOTk3LTI3ZTctNGZhNi05ZGFlLThmMTkwNzRmMmI3ZSJ9" 
+				frameborder="0" allowFullScreen="true">
+		</iframe>
+        
+        <iframe class="powerbi-frame" 
+                src="SEU_LINK_EMBED_POWERBI_2" 
+                allowFullScreen="true">
+        </iframe>
+        
+        <iframe class="powerbi-frame" 
+				role="presentation" 
+				width="800" height="600" 
+				src="https://powernote.xyz/rdlEmbed?reportId=f844e313-180c-4f1b-97ba-ad3568af0450&autoAuth=true&ctid=d710e997-27e7-4fa6-9dae-8f19074f2b7e&experience=power-bi" 
+				frameborder="0" allowFullScreen="true">
+		</iframe>
+    </div>
+	
+		
+
+    <div class="controls">
+        <div class="timer">Próximo painel em: <span id="countdown">0</span>s</div>
+        <!-- <div class="timer">Última atualização: <span id="lastRefresh">Nunca</span></div> -->
+        <div>
+            <button onclick="pauseRotation()">⏸ Pausar</button>
+            <button onclick="resumeRotation()">▶ Retomar</button>
+            <!-- <button onclick="refreshIframes()">🔄 Atualizar Agora</button> -->
+        </div>
+        <div class="indicator" id="indicator"></div>
+    </div>
+
+    <script>
+        // CONFIGURAÇÕES
+        const INTERVALO_MINUTOS = 2; // Altere aqui o tempo em minutos
+        const INTERVALO_MS = INTERVALO_MINUTOS * 60 * 1000;
+
+        let currentIndex = 0;
+        let intervalId = null;
+        let countdownId = null;
+        let isPaused = false;
+        let remainingTime = INTERVALO_MS;
+        let lastTime = Date.now();
+
+        const frames = document.querySelectorAll('.powerbi-frame');
+        const indicatorContainer = document.getElementById('indicator');
+        const countdownElement = document.getElementById('countdown');
+        const lastRefreshElement = document.getElementById('lastRefresh');
+
+        // Criar indicadores
+        frames.forEach((_, index) => {
+            const dot = document.createElement('div');
+            dot.className = 'dot' + (index === 0 ? ' active' : '');
+            dot.onclick = () => goToSlide(index);
+            indicatorContainer.appendChild(dot);
+        });
+
+        const dots = document.querySelectorAll('.dot');
+
+        function updateCountdown() {
+            if (!isPaused) {
+                const now = Date.now();
+                const elapsed = now - lastTime;
+                lastTime = now;
+                remainingTime -= elapsed;
+
+                if (remainingTime <= 0) {
+                    nextSlide();
+                    remainingTime = INTERVALO_MS;
+                }
+
+                countdownElement.textContent = Math.ceil(remainingTime / 1000);
+            }
+        }
+
+        function nextSlide() {
+            frames[currentIndex].classList.remove('active');
+            dots[currentIndex].classList.remove('active');
+            
+            currentIndex = (currentIndex + 1) % frames.length;
+            
+            frames[currentIndex].classList.add('active');
+            dots[currentIndex].classList.add('active');
+        }
+
+        function goToSlide(index) {
+            frames[currentIndex].classList.remove('active');
+            dots[currentIndex].classList.remove('active');
+            
+            currentIndex = index;
+            
+            frames[currentIndex].classList.add('active');
+            dots[currentIndex].classList.add('active');
+            
+            remainingTime = INTERVALO_MS;
+            lastTime = Date.now();
+        }
+
+        function pauseRotation() {
+            isPaused = true;
+        }
+
+        function resumeRotation() {
+            isPaused = false;
+            lastTime = Date.now();
+        }
+
+        // Função para atualizar todos os iframes
+        function refreshIframes() {
+            frames.forEach(iframe => {
+                const currentSrc = iframe.src;
+                if (currentSrc && currentSrc !== '') {
+                    // Força a recarga do iframe alterando temporariamente o src
+                    iframe.src = 'about:blank';
+                    setTimeout(() => {
+                        iframe.src = currentSrc;
+                    }, 100);
+                }
+            });
+            
+            // Atualizar indicador de última atualização
+            const now = new Date();
+            lastRefreshElement.textContent = now.toLocaleTimeString();
+            console.log('Iframes atualizados em:', now.toLocaleTimeString());
+        }
+
+        // Configurar atualização automática dos iframes a cada 5 minutos
+        const REFRESH_INTERVAL = 5 * 60 * 1000; // 5 minutos em milissegundos
+        setInterval(refreshIframes, REFRESH_INTERVAL);
+
+        // Iniciar countdown
+        countdownId = setInterval(updateCountdown, 100);
+        lastTime = Date.now();
+    </script>
+</body>
+</html>
